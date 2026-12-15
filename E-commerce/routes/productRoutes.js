@@ -1,5 +1,6 @@
 
 const express = require("express");
+const mongoose = require("mongoose");
 const router = express.Router();
 
 const Product = require("../models/Product");
@@ -7,7 +8,8 @@ const Product = require("../models/Product");
 // 1. POST - Add a new product
 router.post("/", async (req, res) => {
     try {
-        const product = new Product(req.body);
+        const { productName, category, price, stock, description } = req.body || {};
+        const product = new Product({ productName, category, price, stock, description });
         const savedProduct = await product.save();
 
         res.status(201).json({
@@ -15,9 +17,10 @@ router.post("/", async (req, res) => {
             product: savedProduct
         });
     } catch (error) {
-        res.status(400).json({
-            message: error.message
-        });
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message: error.message });
+        }
+        res.status(500).json({ message: error.message });
     }
 });
 
@@ -37,6 +40,10 @@ router.get("/", async (req, res) => {
 // 3. GET - Retrieve product by ID
 router.get("/:id", async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: "Invalid product ID" });
+        }
+
         const product = await Product.findById(req.params.id);
 
         if (!product) {
@@ -47,8 +54,8 @@ router.get("/:id", async (req, res) => {
 
         res.status(200).json(product);
     } catch (error) {
-        res.status(400).json({
-            message: "Invalid product ID"
+        res.status(500).json({
+            message: error.message
         });
     }
 });
@@ -56,11 +63,27 @@ router.get("/:id", async (req, res) => {
 // 4. PUT - Update product details
 router.put("/:id", async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: "Invalid product ID" });
+        }
+
+        const allowedFields = ["productName", "category", "price", "stock", "description"];
+        const updates = {};
+        for (const field of allowedFields) {
+            if (req.body && req.body[field] !== undefined) {
+                updates[field] = req.body[field];
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: "At least one product field is required to update" });
+        }
+
         const product = await Product.findByIdAndUpdate(
             req.params.id,
-            req.body,
+            updates,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );
@@ -76,7 +99,10 @@ router.put("/:id", async (req, res) => {
             product: product
         });
     } catch (error) {
-        res.status(400).json({
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message: error.message });
+        }
+        res.status(500).json({
             message: error.message
         });
     }
@@ -85,9 +111,11 @@ router.put("/:id", async (req, res) => {
 // 5. DELETE - Delete a product
 router.delete("/:id", async (req, res) => {
     try {
-        const product = await Product.findByIdAndDelete(
-            req.params.id
-        );
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: "Invalid product ID" });
+        }
+
+        const product = await Product.findByIdAndDelete(req.params.id);
 
         if (!product) {
             return res.status(404).json({
@@ -99,8 +127,8 @@ router.delete("/:id", async (req, res) => {
             message: "Product deleted successfully"
         });
     } catch (error) {
-        res.status(400).json({
-            message: "Invalid product ID"
+        res.status(500).json({
+            message: error.message
         });
     }
 });

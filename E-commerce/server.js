@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 const productRoutes = require("./routes/productRoutes");
+const cartRoutes = require("./routes/cartRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 
 const app = express();
 const PORT = process.env.PORT || 3005;
@@ -26,6 +28,12 @@ app.get("/", (req, res) => {
 
 // Product management routes
 app.use("/api/products", productRoutes);
+
+// Shopping cart routes
+app.use("/api/cart", cartRoutes);
+
+// Order management routes
+app.use("/api/orders", orderRoutes);
 
 // Fallback for unknown routes
 app.use((req, res) => {

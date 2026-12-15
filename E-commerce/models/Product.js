@@ -5,28 +5,34 @@ const mongoose = require("mongoose");
 const productSchema = new mongoose.Schema({
     productName: {
         type: String,
-        required: true
+        required: [true, "productName is required"],
+        trim: true
     },
 
     category: {
         type: String,
-        required: true
+        required: [true, "category is required"],
+        trim: true
     },
 
     price: {
         type: Number,
-        required: true,
-        min: 0.01
+        required: [true, "price is required"],
+        validate: {
+            validator: (value) => value > 0,
+            message: "Price must be greater than zero"
+        }
     },
 
     stock: {
         type: Number,
-        required: true,
-        min: 0
+        required: [true, "stock is required"],
+        min: [0, "Stock cannot be negative"]
     },
 
     description: {
-        type: String
+        type: String,
+        trim: true
     },
 
     createdAt: {
